@@ -51,5 +51,11 @@ export const usePlace = () => {
     }
   }, [go]);
 
-  return { ...place, go, closeItem };
+  /** Back to the page she came from, or home for someone who came straight here */
+  const goBack = useCallback(() => {
+    if (history.state?.cameFromShop) history.back();
+    else go(PAGES.home.path);
+  }, [go]);
+
+  return { ...place, go, goBack, closeItem };
 };

@@ -13,6 +13,7 @@ export const Navbar = ({
   setActiveTab,
   cartCount,
   wishlistCount = 0,
+  onToggleWishlist,
   onOpenCart,
   onOpenQuiz,
   onOpenSizing
@@ -109,9 +110,12 @@ export const Navbar = ({
 
             <PageLink
               to={PAGES.wishlist.path}
-              onGo={() => handleNavClick("wishlist")}
-              className="relative p-2.5 rounded-full bg-white/80 hover:bg-pink-100 text-[#64263C] border border-pink-200 transition-all shadow-sm shrink-0"
-              aria-label={`My wishlist, ${wishlistCount} saved`}
+              onGo={() => {
+                onToggleWishlist();
+                setMobileMenuOpen(false);
+              }}
+              className="header-wish relative p-2.5 rounded-full bg-white/80 hover:bg-pink-100 text-[#64263C] border border-pink-200 transition-all shadow-sm shrink-0"
+              aria-label={activeTab === "wishlist" ? "Close my wishlist" : `My wishlist, ${wishlistCount} saved`}
               aria-current={activeTab === "wishlist" ? "page" : undefined}
             >
               <Heart className={`w-5 h-5 ${wishlistCount ? "fill-[#F3B6CB]" : ""}`} />

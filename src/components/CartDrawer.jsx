@@ -18,6 +18,7 @@ const Flourish = () => (
 
 const BagPaper = ({ ref }) => (
   <div ref={ref} className="bag-paper" aria-hidden="true">
+    <div className="paper-window">
     <div className="paper-sheet w-full max-w-md">
       <div className="paper-shadow" />
       <div className="paper-middle">
@@ -39,11 +40,13 @@ const BagPaper = ({ ref }) => (
         <div className="paper-back"><Seal /></div>
       </div>
     </div>
+    </div>
   </div>
 );
 
-const BagPage = ({
+export const BagPage = ({
   isOpen,
+  isRehearsal = false, // drawn but never moved: see Rehearsal.jsx
   onGone,
   onClose,
   cartItems,
@@ -62,11 +65,12 @@ const BagPage = ({
   const paperRef = useRef(null);
   const motionRef = useRef(null);
   useLayoutEffect(() => {
+    if (isRehearsal) return;
     motionRef.current ??= bagPageMotion({ panel: panelRef.current, shade: shadeRef.current, paper: paperRef.current });
     if (isOpen) motionRef.current.open();
     else motionRef.current.close(onGone);
-  }, [isOpen, onGone]);
-  useEffect(() => () => motionRef.current.stop(), []);
+  }, [isOpen, onGone, isRehearsal]);
+  useEffect(() => () => motionRef.current?.stop(), []);
 
   const totalQuantity = cartItems.reduce((acc, item) => acc + (Number(item.quantity) || 1), 0);
   const canOrder = cartItems.filter((item) => !item.soldOut);

@@ -15,15 +15,18 @@ import { SpinWheelModal } from "./components/SpinWheelModal.jsx";
 import { SpinLauncherBadge } from "./components/SpinLauncherBadge.jsx";
 import { JewelleryPage } from "./components/JewelleryPage.jsx";
 import { JewelleryDetailModal } from "./components/JewelleryDetailModal.jsx";
-import { bagPicks } from "./data/homeContent.js";
+import { bagPicks, homeFavourites } from "./data/homeContent.js";
 import { getStoredProducts, subscribeProducts, syncProductsWithDb } from "./data/productStore.js";
 import { sameOr } from "./utils/sameOr.js";
 import { fetchJewelleryFromDb, fetchSiteSettings } from "./services/api.js";
 import { PAGES, itemPath, itemTitle } from "./utils/pages.js";
+import { Rehearsal } from "./components/Rehearsal.jsx";
 import { usePlace } from "./utils/usePlace.js";
 import { findBySlug, withSlugs } from "../server/utils/slugs.js";
 import { fetchCatalog, freshBag, freshWishlist, isSameWish, readWishlist, toWish } from "./utils/bag.js";
 import { WishlistPage } from "./components/WishlistPage.jsx";
+import { WishLocket } from "./components/WishLocket.jsx";
+import { LocketShades } from "./components/Locket.jsx";
 import { UpdateNotice } from "./components/UpdateNotice.jsx";
 import { TabBar } from "./components/TabBar.jsx";
 import { TabShades } from "./components/TabIcons.jsx";
@@ -48,7 +51,7 @@ const shouldOfferSpin = () => {
 export function App() {
   // Navigation: activeTab is 'home' | 'shop' | 'jewellery' | 'about' | 'contact' | 'admin'.
   // page and slug say which product is open, over activeTab.
-  const { tab: activeTab, page, slug, go, closeItem } = usePlace();
+  const { tab: activeTab, page, slug, go, goBack, closeItem } = usePlace();
   const handleTabChange = (tab) => go(PAGES[tab].path);
 
   // Dynamic Product Catalog State
@@ -285,6 +288,19 @@ export function App() {
       .catch((err) => console.warn("Could not check the bag and wishlist:", err.message));
   }, [cartDrawerOpen, isWishlistOpen]);
 
+  const [locket, setLocket] = useState(null); // "opening" or "closing" while the wishlist is on its way in or out
+  const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const openTab = (tab) => {
+    if (tab === "wishlist" && !isWishlistOpen && !isCalm()) setLocket("opening");
+    else handleTabChange(tab);
+  };
+  // The heart at the top opens the wishlist, and tapping it again goes back to where she was
+  const toggleWishlist = () => {
+    if (!isWishlistOpen) openTab("wishlist");
+    else if (isCalm()) goBack();
+    else setLocket("closing");
+  };
+
   const leaveBagFor = (tab) => {
     setCartDrawerOpen(false);
     handleTabChange(tab);
@@ -385,7 +401,7 @@ export function App() {
   };
 
   // The wheel never opens by itself over something the customer is doing
-  const isBusy = Boolean(slug) || cart.length > 0 || cartDrawerOpen || quizModalOpen || sizingModalOpen || customOrderModalOpen;
+  const isBusy = Boolean(slug) || cart.length > 0 || cartDrawerOpen || quizModalOpen || Boolean(locket) || sizingModalOpen || customOrderModalOpen;
   const isSpinOpen = !isAdmin && (spinWheel === "asked" || (spinWheel === "offered" && !isBusy && isWheelKnown));
 
   const totalCartCount = cart.reduce((acc, item) => acc + (item.quantity || 1), 0);
@@ -409,9 +425,10 @@ export function App() {
       {!isAdmin && (
         <Navbar
           activeTab={activeTab}
-          setActiveTab={handleTabChange}
+          setActiveTab={openTab}
           cartCount={totalCartCount}
           wishlistCount={wishlist.length}
+          onToggleWishlist={toggleWishlist}
           onOpenCart={() => setCartDrawerOpen(true)}
           onOpenQuiz={() => setQuizModalOpen(true)}
           onOpenSizing={() => setSizingModalOpen(true)}
@@ -468,6 +485,8 @@ export function App() {
         {activeTab === "wishlist" && (
           <WishlistPage
             wishlist={wishlist}
+            picks={homeFavourites(products.filter((item) => item.isAvailable !== false), siteSettings).slice(0, 4)}
+            onSave={(item) => handleToggleWishlist(item)}
             onOpen={(wish) => (wish.type === "jewellery" ? showJewellery : showProduct)(wish)}
             onAddToCart={handleAddToCart}
             onRemove={(wish) => {
@@ -644,6 +663,22 @@ export function App() {
 
       {/* 8. Floating Spin to Win Trigger Badge (Bottom-Left) */}
       {!isAdmin && <TabShades />}
+      {!isAdmin && <LocketShades />}
+      {!isAdmin && <Rehearsal key={cart.length ? "full" : "empty"} cart={cart} picks={picks} siteSettings={siteSettings} />}
+      {locket && (
+        <WishLocket
+          wishlist={wishlist}
+          isClosing={locket === "closing"}
+          onCovered={() => {
+            if (locket === "closing") {
+              if (isWishlistOpen) goBack(); // unless the phone's own back button was quicker
+              return;
+            }
+            handleTabChange("wishlist");
+          }}
+          onDone={() => setLocket(null)}
+        />
+      )}
       {!isAdmin && <SpinLauncherBadge onClick={() => setSpinWheel("asked")} />}
       {!isAdmin && (
         <TabBar

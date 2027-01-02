@@ -1,22 +1,11 @@
 // On phones and iPads the bag page arrives as a letter: a small folded paper rises out of the handbag in the bottom bar,
 // floats up, unfolds top then bottom, grows to the size of the bag page, and the bag's contents appear on it.
 // Every part is worked out from one clock, so the moves overlap and nothing stops and starts.
+import { during, film, glide, hush, mix, settle } from "./film.js";
+
 const LETTER = 1900; // ms
 const SLIDE = 350;
 const CLOSING_SPEED = 2.4;
-
-const clamp = (n) => Math.min(1, Math.max(0, n));
-const during = (t, from, to) => clamp((t - from) / (to - from));
-const glide = (n) => n * n * n * (n * (n * 6 - 15) + 10); // starts and ends at a standstill
-const settle = (n) => 1 - (1 - n) ** 3;
-const mix = (a, b, n) => a + (b - a) * n;
-
-/** One animation made of many small steps, so any curve can run on the phone's graphics chip */
-const film = (element, duration, draw) => {
-  const count = Math.round(duration / 16);
-  const steps = Array.from({ length: count + 1 }, (_, i) => draw((duration * i) / count));
-  return element.animate(steps, { duration, fill: "both" });
-};
 
 const letterMoves = ({ panel, shade, paper }, bag) => {
   const part = (name) => paper.querySelector(`.paper-${name}`);
@@ -24,6 +13,7 @@ const letterMoves = ({ panel, shade, paper }, bag) => {
   const fold = height / 3;
 
   const mouth = bag.top + bag.height * 0.42;
+  const below = window.innerHeight - mouth;
   const tiny = (bag.width * 0.6) / width;
   const middling = 0.62;
   const home = { x: left + width / 2, y: height / 2 };
@@ -37,8 +27,10 @@ const letterMoves = ({ panel, shade, paper }, bag) => {
 
   const move = (element, draw) => film(element, LETTER, draw);
   return [
-    // Until the paper is clear of the bag, whatever is below the bag's mouth is hidden
-    move(paper, (t) => ({ visibility: "visible", clipPath: t < 400 ? `inset(0 0 ${window.innerHeight - mouth}px 0)` : "inset(0 0 0px 0)" })),
+    // Until the paper is clear of the bag, whatever is below the bag's mouth is cut off:
+    // the window over it is moved up and the paper inside moved down just as far, which costs a phone nothing
+    move(paper, (t) => ({ opacity: 1, transform: `translateY(${t < 400 ? -below : 0}px)` })),
+    move(part("window"), (t) => ({ transform: `translateY(${t < 400 ? below : 0}px)` })),
     move(part("sheet"), (t) => {
       const x = start.x * (1 - glide(during(t, 340, 1060)));
       const y = mix(start.y, risen, settle(during(t, 0, 380))) - risen * glide(during(t, 300, 1020));
@@ -81,10 +73,12 @@ const slideMoves = ({ panel, shade }) => [
 /** Runs the bag page's way in and out. Closing halfway through opening simply turns it round. */
 export const bagPageMotion = (parts) => {
   let moves = null;
+  let release = () => {};
 
   const stop = () => {
     moves?.forEach((move) => move.cancel());
     moves = null;
+    release();
     parts.panel.style.pointerEvents = "";
   };
 
@@ -110,6 +104,11 @@ export const bagPageMotion = (parts) => {
       move.playbackRate = isOpening ? 1 : -CLOSING_SPEED;
       move.play();
     });
+    const playing = moves;
+    playing[0].ready.then(() => {
+      release();
+      if (moves === playing && playing[0].playState === "running") release = hush(parts.paper.parentElement);
+    }).catch(() => {}); // stopped before it began
     moves[0].onfinish = () => {
       if (isOpening) stop();
       onDone?.();

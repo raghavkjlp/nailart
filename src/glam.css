@@ -329,7 +329,8 @@
 .is-acting .treat { animation: act-treat 0.8s 0.18s ease-out; }
 /* The bag page, and the letter it arrives as (bagPageMotion.js moves it) */
 .bag-page { position: relative; }
-.bag-paper { position: absolute; inset: 0; visibility: hidden; }
+.bag-paper { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+.paper-window { position: absolute; inset: 0; }
 .paper-sheet { position: absolute; top: 0; right: 0; bottom: 0; will-change: transform; }
 .paper-sheet > div { position: absolute; left: 0; right: 0; height: calc(100% / 3 + 1px); }
 .paper-sheet > .paper-shadow { inset: 0; height: auto; border-radius: 12px; box-shadow: 0 24px 60px rgb(60 15 32 / 0.45); }
@@ -811,7 +812,12 @@
 /* Wishlist */
 .wishlist-page { padding: 28px 0 56px; min-height: 60vh; }
 .wishlist-page h1 { font: 700 clamp(2rem, 8.4vw, 2.5rem)/1.08 var(--font-serif); color: var(--wine); }
-.wishlist-page header p { margin: 6px 0 20px; }
+.wishlist-page header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.wishlist-page header p { margin: 6px 0 0; }
+.locket-charm { position: relative; flex: none; width: 62px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.locket-charm > svg:first-child { width: 100%; transform: rotate(9deg); transform-origin: 50% 8%; filter: drop-shadow(0 8px 10px rgb(100 38 60 / 0.3)); }
+.charm-bit { position: absolute; left: 50%; top: 45%; width: 12px; margin: -6px; fill: #d6a550; opacity: 0; pointer-events: none; }
+.charm-bit:nth-child(odd) { fill: #e56f96; }
 .wishlist-page ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
 .wishlist-page li { display: flex; flex-direction: column; border-radius: 22px; background: #fff; overflow: hidden; box-shadow: 0 14px 30px -22px rgb(100 38 60 / 0.6); }
 .wish-photo { position: relative; display: grid; place-items: center; aspect-ratio: 1; background: radial-gradient(90% 75% at 50% 55%, #fff6f8, #fbdde6 70%, #f7cbd8); color: var(--wine); cursor: pointer; }
@@ -829,10 +835,6 @@
 .is-sold-out .wish-words p { color: #6d5760; text-decoration: line-through; }
 .wish-words small { font-size: 0.9rem; line-height: 1.4; }
 .wish-words .glam-btn { margin-top: auto; min-height: 46px; padding: 0 8px; font-size: 0.9rem; }
-.wishlist-empty { display: grid; justify-items: center; gap: 14px; max-width: 360px; margin: 24px auto; text-align: center; }
-.wishlist-empty > span { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--satin); color: var(--wine); }
-.wishlist-empty svg { width: 36px; height: 36px; }
-.wishlist-empty .glam-btn { width: 100%; }
 @media (min-width: 768px) { .wishlist-page ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }
 @media (min-width: 1024px) { .wishlist-page ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
@@ -944,3 +946,62 @@
 .empty-picks span { color: var(--ink); font-size: 0.9rem; font-weight: 600; }
 .bag-preview { min-height: 100vh; padding: 20px max(20px, calc(50% - 224px)) 70vh; background: #fff9f5; }
 @media (prefers-reduced-motion: reduce) { .empty-heart, .bag-goodie, .bag-sparkle { animation: none; } }
+
+/* The locket: the way into the wishlist, and the empty wishlist */
+.locket-chain { position: absolute; left: 50%; bottom: calc(100% - 20px); width: 5px; height: 100vh; margin-left: -2.5px; background: radial-gradient(circle at 40% 35%, #fff3cf 0 18%, #dcb166 45%, #a06a2a 68%, transparent 72%) 0 100% / 5px 6px repeat-y; }
+.locket-word { font: 400 36px "Imperial Script", cursive; fill: #8e234c; }
+.locket-beat { transform-box: fill-box; transform-origin: center; animation: locket-beat 2.6s ease-in-out infinite; }
+@keyframes locket-beat { 0%, 46%, 100% { transform: scale(1); } 10%, 30% { transform: scale(1.14); } 20% { transform: scale(1); } }
+.wish-locket { position: fixed; inset: 0; z-index: 90; overflow: hidden; touch-action: none; cursor: pointer; }
+.locket-twinkle { transform-box: fill-box; transform-origin: center; animation: locket-twinkle 2.6s 0.4s ease-in-out infinite; }
+@keyframes locket-twinkle { 0%, 60%, 100% { transform: scale(0.35) rotate(0deg); opacity: 0.5; } 25% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
+.wish-locket :is(.locket-beat, .locket-twinkle) { animation: none; }
+.locket-velvet, .wish-velvet { background: radial-gradient(75% 55% at 50% 40%, #a33d63, #64263c 58%, #3b1020); }
+.locket-velvet { position: absolute; inset: 0; opacity: 0; }
+.locket-travel { position: absolute; top: 0; left: 0; width: 0; height: 0; will-change: transform; }
+.locket-swing { position: absolute; width: 0; height: 0; transform-origin: 0 -46vh; }
+.locket-swing > .locket-chain { bottom: 44px; }
+.locket-body { --size: min(41vw, 190px); position: absolute; left: calc(var(--size) / -2); top: calc(var(--size) * -0.46); width: var(--size); height: calc(var(--size) * 0.917); }
+/* On the drawings themselves, which never change: on the moving parts a phone would blur it again for every frame */
+.locket-base > svg, .locket-lid svg { filter: drop-shadow(0 12px 12px rgb(30 5 15 / 0.42)); }
+.locket-body :is(div, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.locket-body svg { overflow: visible; }
+.locket-lid { transform-origin: 4% 50%; }
+.locket-lid-back { transform: rotateY(180deg); opacity: 0; }
+.locket-pulse { opacity: 0; fill: none; stroke: #ffc2d6; stroke-width: 3; }
+.locket-spark { position: absolute; left: -9px; top: -9px; width: 18px; max-width: none; fill: #f3d699; opacity: 0; }
+.locket-spark:nth-of-type(3n + 1) { fill: #ff9dbd; }
+.locket-glow { position: absolute; left: -150px; top: -126px; width: 300px; max-width: none; fill: var(--blush); transform-origin: 50% 46%; opacity: 0; will-change: transform; }
+
+.wish-velvet { position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden; padding: 74px 22px 26px; border-radius: 30px; color: #ffeaf1; text-align: center; box-shadow: 0 26px 46px -28px rgb(59 16 32 / 0.9); }
+.wish-pendant { position: relative; display: flex; width: min(64vw, 250px); margin-bottom: 14px; transform-origin: 50% -74px; animation: wish-sway 6s ease-in-out infinite; }
+.wish-pendant svg { width: 50%; overflow: visible; filter: drop-shadow(0 12px 12px rgb(30 5 15 / 0.45)); }
+.wish-pendant svg:first-of-type { transform: perspective(600px) rotateY(18deg); transform-origin: 100% 50%; }
+.wish-pendant svg:last-of-type { transform: perspective(600px) rotateY(-18deg); transform-origin: 0 50%; }
+.wish-pendant .locket-chain { bottom: calc(100% - 42px); }
+.wish-pendant::after { content: ""; position: absolute; left: 50%; top: 36px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8e2, #ecc67e 40%, #a06a2a); box-shadow: 0 3px 6px rgb(30 5 15 / 0.5); }
+@keyframes wish-sway { 25% { transform: rotate(2.4deg); } 75% { transform: rotate(-2.4deg); } }
+.wish-velvet .paper-script { color: #ffdfe9; font-size: 3.1rem; }
+.wish-velvet p { max-width: 20em; margin: 4px 0 20px; font-size: 1.02rem; line-height: 1.5; text-wrap: balance; }
+.wish-velvet div:last-child { display: flex; gap: 10px; width: 100%; max-width: 380px; }
+.wish-velvet .glam-btn { flex: 1; padding-inline: 8px; }
+.glam-btn.is-gold { background: linear-gradient(160deg, #fff0c9, #e3b969 55%, #c8963e); color: #4b1729; }
+.glam-btn.is-clear { background: rgb(255 255 255 / 0.08); color: #fff; box-shadow: inset 0 0 0 1.5px #e3b969; }
+.wish-star { position: absolute; width: 11px; height: 11px; background: #f3d699; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: bag-sparkle 3.4s calc(var(--i) * 0.55s) ease-in-out infinite; }
+.wish-star:nth-child(1) { --i: 0; left: 9%; top: 12%; }
+.wish-star:nth-child(2) { --i: 2; right: 11%; top: 9%; width: 15px; height: 15px; }
+.wish-star:nth-child(3) { --i: 4; left: 15%; top: 44%; width: 7px; height: 7px; }
+.wish-star:nth-child(4) { --i: 1; right: 8%; top: 47%; width: 8px; height: 8px; }
+.wish-star:nth-child(5) { --i: 3; left: 30%; top: 6%; width: 7px; height: 7px; }
+.wish-star:nth-child(6) { --i: 5; right: 30%; top: 15%; width: 6px; height: 6px; }
+.wishlist-page .wish-start { margin: 30px 0 14px; font: 700 1.35rem/1.2 var(--font-serif); color: var(--wine); text-align: center; }
+.wish-photo .love { top: 4px; right: 4px; background: #fff; box-shadow: 0 4px 12px -4px rgb(100 38 60 / 0.4); }
+@media (min-width: 768px) { .wish-velvet { padding-bottom: 36px; } }
+@media (prefers-reduced-motion: reduce) { .wish-pendant, .wish-star, .locket-beat, .locket-twinkle { animation: none; } }
+@media (min-width: 768px) and (max-width: 1023px) { .wish-suggestions li:nth-child(4) { display: none; } } /* three in a row */
+
+/* Drawn once before they are needed, too faint for anyone to see (see Rehearsal.jsx) */
+.rehearsal { position: fixed; inset: 0; z-index: 80; overflow: hidden; visibility: hidden; opacity: 0.004; pointer-events: none; }
+.rehearsal :is(.bag-paper, .locket-velvet, .locket-lid-back, .locket-spark, .locket-pulse, .locket-glow) { opacity: 1; }
+.rehearsal .locket-travel { transform: translate(50vw, 46vh); }
+.rehearsal .locket-beat, .rehearsal .locket-twinkle { animation: none; }

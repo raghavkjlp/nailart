@@ -84,7 +84,7 @@ export const HomePreview = () => {
         e.stopPropagation();
       }}
     >
-      <Navbar activeTab={isAbout ? "about" : "home"} setActiveTab={nothing} cartCount={0} onOpenCart={nothing} onOpenQuiz={nothing} onOpenSizing={nothing} />
+      <Navbar activeTab={isAbout ? "about" : "home"} setActiveTab={nothing} onToggleWishlist={nothing} cartCount={0} onOpenCart={nothing} onOpenQuiz={nothing} onOpenSizing={nothing} />
       <main className="flex-1">
         {isAbout ? (
           <AboutSection siteSettings={settings} setActiveTab={nothing} onOpenQuiz={nothing} onOpenCustomOrder={nothing} onEdit={edit} />
