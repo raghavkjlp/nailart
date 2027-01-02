@@ -83,7 +83,8 @@ export const BagPage = ({
 
   return (
     <div
-      className={`fixed inset-0 z-70 overflow-hidden flex justify-end ${isOpen ? "" : "pointer-events-none"}`}
+      // "fixed inset-0" also stops the page behind from scrolling (index.css), which a rehearsal must never do
+      className={`${isRehearsal ? "absolute" : "fixed"} inset-0 z-70 overflow-hidden flex justify-end ${isOpen ? "" : "pointer-events-none"}`}
       onClick={() => motionRef.current.skip() || onClose()}
     >
       <div ref={shadeRef} className="bag-shade" />
