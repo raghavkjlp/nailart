@@ -26,8 +26,10 @@ const useNailFan = () => {
     };
     const queueFan = () => { frame ||= requestAnimationFrame(fan); };
 
-    // Each nail gets its coat of polish the first time it comes into view. Painting while the page moves makes
-    // scrolling stutter, so it starts when the page settles. Scroll straight past and the nails are simply polished.
+    // Each nail gets its coat of polish the first time it comes into view. On laptops the whole photo slides in, which
+    // makes scrolling stutter, so it starts when the page settles. Scroll straight past and the nails are simply polished.
+    // On phones and iPads the photo is always there and only a light gloss passes over it, so there is nothing to wait for.
+    const isLaptop = window.matchMedia("(min-width: 1024px)");
     let lastScroll = 0;
     let timer = 0;
     let waiting = [];
@@ -35,7 +37,7 @@ const useNailFan = () => {
     const noteScroll = () => { lastScroll = performance.now(); };
     const paint = (since) => {
       const now = performance.now();
-      const isMoving = now - lastScroll < SETTLED;
+      const isMoving = isLaptop.matches && now - lastScroll < SETTLED;
       if (isMoving && now - since < LONGEST_WAIT) {
         timer = setTimeout(paint, 60, since);
         return;
@@ -61,7 +63,7 @@ const useNailFan = () => {
           timer ||= setTimeout(paint, 0, performance.now());
         });
       });
-    }, { threshold: 0.15 });
+    }, { threshold: isLaptop.matches ? 0.15 : 0.3 });
 
     // Nails off to the side count as hidden, so iPhones only fetched their photos mid-swipe. Fetch all seven as the row gets near.
     const loader = new IntersectionObserver(([entry]) => {

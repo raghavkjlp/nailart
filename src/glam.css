@@ -83,6 +83,14 @@
 .nail-card::after { content: ""; position: absolute; left: 72%; top: 2px; width: 30px; height: 30px; pointer-events: none; background: linear-gradient(135deg, #fff3d6, var(--gold)); clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); scale: 0; }
 .nail-card { position: relative; }
 .nail-card.is-painted::after { animation: glint 0.8s calc(var(--wait, 0ms) + 0.65s) ease-out; }
+/* Phones and iPads: a page keeps gliding after a flick, so the photos are always in place and only the gloss moves */
+@media (max-width: 1023px) {
+  .nail-photo img { transform: scale(1.26); translate: calc(var(--p) * var(--drift)); transition-duration: 0.7s; }
+  .is-painted .nail-photo::before { animation: coat 0.75s var(--wait, 0ms) ease-out backwards; transition: none; }
+  .nail-photo::after { transition-delay: calc(var(--wait, 0ms) + 0.25s); }
+  .nail-card.is-painted::after { animation-delay: calc(var(--wait, 0ms) + 0.35s); }
+}
+@keyframes coat { from { translate: -48%; opacity: 0; } 25%, 60% { opacity: 1; } }
 @keyframes glint { 45% { scale: 1.15; rotate: 45deg; } 100% { scale: 0; rotate: 90deg; } }
 .is-quick .nail-photo img, .is-quick .nail-photo::before, .is-quick .nail-photo::after { transition: none; }
 .nail-card.is-quick::after { animation: none; }
@@ -398,7 +406,7 @@
   .quiz-cards:hover img:nth-child(3) { transform: translateY(-8px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-photo::after, .mini-wheel, .love svg, .tab-bar b, .nail-card::after { animation: none !important; }
+  .hero-photo::after, .mini-wheel, .love svg, .tab-bar b, .nail-card::after, .nail-photo::before { animation: none !important; }
   .vibe-question, .modal-content:has(> .vibe) { animation: none; }
   .digit > span, .rating-bar i, .vibe-progress i::after, .nail-photo, .nail-photo img, .nail-photo::before, .nail-photo::after { transition: none !important; }
   .nail-card { --turn: 0deg !important; --drop: 0px !important; --shrink: 0 !important; }
