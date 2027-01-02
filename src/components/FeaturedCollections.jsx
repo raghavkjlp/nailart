@@ -4,8 +4,8 @@ import { EditSpot } from "./EditSpot.jsx";
 import { Photo } from "./Photo.jsx";
 
 // --p tells each nail how far it is from the middle (-1 = one nail to the left). glam.css turns that into the fan and the moving light.
-const SETTLED = 140; // ms without scrolling
-const LONGEST_WAIT = 700;
+const SETTLED = 90; // ms without scrolling
+const LONGEST_WAIT = 600;
 
 const useNailFan = () => {
   const rowRef = useRef(null);
@@ -31,6 +31,7 @@ const useNailFan = () => {
     let lastScroll = 0;
     let timer = 0;
     let waiting = [];
+    let isGone = false;
     const noteScroll = () => { lastScroll = performance.now(); };
     const paint = (since) => {
       const now = performance.now();
@@ -41,7 +42,7 @@ const useNailFan = () => {
       }
       timer = 0;
       waiting.forEach((card, i) => {
-        card.style.setProperty("--wait", `${i * 180}ms`);
+        card.style.setProperty("--wait", `${i * 80}ms`);
         card.classList.add("is-painted", ...(isMoving ? ["is-quick"] : []));
       });
       waiting = [];
@@ -49,24 +50,51 @@ const useNailFan = () => {
     const painter = new IntersectionObserver((entries) => {
       const seen = entries.filter((e) => e.isIntersecting).map((e) => e.target);
       if (!seen.length) return;
-      seen.forEach((card) => painter.unobserve(card));
-      waiting.push(...seen);
-      if (!timer) paint(performance.now());
-    }, { threshold: 0.3 });
+      seen.forEach((card) => {
+        painter.unobserve(card);
+        // Painting before the photo has arrived would leave an empty nail
+        const photo = card.querySelector("img");
+        photo.loading = "eager";
+        photo.decode().catch(() => {}).then(() => {
+          if (isGone) return;
+          waiting.push(card);
+          timer ||= setTimeout(paint, 0, performance.now());
+        });
+      });
+    }, { threshold: 0.15 });
+
+    // Nails off to the side count as hidden, so iPhones only fetched their photos mid-swipe. Fetch all seven as the row gets near.
+    const loader = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      loader.disconnect();
+      row.querySelectorAll("img").forEach((photo) => { photo.loading = "eager"; });
+    }, { rootMargin: "1000px 0px" });
+    loader.observe(row);
     window.addEventListener("scroll", noteScroll, { passive: true });
 
-    // Start on the second nail, so there is one to swipe to on both sides
-    row.scrollLeft = cards[1].offsetLeft + cards[1].offsetWidth / 2 - row.clientWidth / 2;
+    // Start on the second nail, so there is one to swipe to on both sides.
+    // On slow phones the styles can arrive after this runs, so it waits until the nails really are in a row.
+    let hasStarted = false;
+    const start = () => {
+      if (!hasStarted && getComputedStyle(row).display === "flex") {
+        hasStarted = true;
+        row.scrollLeft = cards[1].offsetLeft + cards[1].offsetWidth / 2 - row.clientWidth / 2;
+      }
+      queueFan();
+    };
+    start();
     fan();
     cards.forEach((card) => painter.observe(card));
     row.addEventListener("scroll", queueFan, { passive: true });
-    const resizer = new ResizeObserver(queueFan);
+    const resizer = new ResizeObserver(start);
     resizer.observe(row);
     return () => {
+      isGone = true;
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       window.removeEventListener("scroll", noteScroll);
       painter.disconnect();
+      loader.disconnect();
       resizer.disconnect();
       row.removeEventListener("scroll", queueFan);
     };
