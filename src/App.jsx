@@ -15,6 +15,7 @@ import { SpinWheelModal } from "./components/SpinWheelModal.jsx";
 import { SpinLauncherBadge } from "./components/SpinLauncherBadge.jsx";
 import { JewelleryPage } from "./components/JewelleryPage.jsx";
 import { JewelleryDetailModal } from "./components/JewelleryDetailModal.jsx";
+import { bagPicks } from "./data/homeContent.js";
 import { getStoredProducts, subscribeProducts, syncProductsWithDb } from "./data/productStore.js";
 import { sameOr } from "./utils/sameOr.js";
 import { fetchJewelleryFromDb, fetchSiteSettings } from "./services/api.js";
@@ -25,6 +26,7 @@ import { fetchCatalog, freshBag, freshWishlist, isSameWish, readWishlist, toWish
 import { WishlistPage } from "./components/WishlistPage.jsx";
 import { UpdateNotice } from "./components/UpdateNotice.jsx";
 import { TabBar } from "./components/TabBar.jsx";
+import { TabShades } from "./components/TabIcons.jsx";
 import { sparkle } from "./utils/sparkles.js";
 import { BackToTop } from "./components/BackToTop.jsx";
 import { Sparkles, X, CheckCircle, Heart } from "lucide-react";
@@ -52,8 +54,24 @@ export function App() {
   // Dynamic Product Catalog State
   const [storedProducts, setProducts] = useState(() => getStoredProducts());
   const products = useMemo(() => withSlugs(storedProducts), [storedProducts]);
-  const [jewellery, setJewellery] = useState([]); // only loaded for someone who came by a link
-  const [isLoaded, setIsLoaded] = useState({ shop: false, jewellery: false });
+  const [jewellery, setJewellery] = useState([]); // only loaded for a link to a piece, or for an empty bag that suggests one
+  const [shopStatus, setShopStatus] = useState("loading"); // "loading", "failed" or "ready"
+  const [isJewelleryLoaded, setIsJewelleryLoaded] = useState(false);
+  const isLoaded = { shop: shopStatus === "ready", jewellery: isJewelleryLoaded };
+  const loadShop = () =>
+    syncProductsWithDb()
+      .then((list) => {
+        setProducts((shown) => sameOr(shown, list));
+        setShopStatus("ready");
+      })
+      .catch((err) => {
+        console.warn("Could not load the nail sets:", err.message);
+        setShopStatus("failed");
+      });
+  const retryShop = () => {
+    setShopStatus("loading");
+    loadShop();
+  };
 
   // Homepage Site Settings (Featured Set + Collection Covers)
   const [siteSettings, setSiteSettings] = useState(() => {
@@ -142,16 +160,7 @@ export function App() {
 
   // Sync with MongoDB Atlas on initial website load
   useEffect(() => {
-    syncProductsWithDb()
-      .then((dbProducts) => {
-        if (dbProducts && Array.isArray(dbProducts)) {
-          setProducts((shown) => sameOr(shown, dbProducts));
-        }
-      })
-      .catch((err) => {
-        console.warn("MongoDB initial sync notice:", err.message);
-      })
-      .finally(() => setIsLoaded((prev) => ({ ...prev, shop: true })));
+    loadShop();
 
     fetchSiteSettings()
       .then((settings) => {
@@ -235,13 +244,17 @@ export function App() {
   const showJewellery = showItem("jewellery");
   const handleCloseItem = () => (isAdmin ? setPicked(null) : closeItem());
 
-  const needsJewellery = page === "jewellery" && Boolean(slug) && !isPicked && !isLoaded.jewellery;
+  const picks = bagPicks(products, jewellery, siteSettings, isJewelleryLoaded);
+  const bagNeedsJewellery = cartDrawerOpen && (siteSettings?.bagPicks || []).some((id) => !picks.some((item) => item.id === id));
+  const needsJewellery = !isLoaded.jewellery && (bagNeedsJewellery || (page === "jewellery" && Boolean(slug) && !isPicked));
   useEffect(() => {
     if (!needsJewellery) return;
     fetchJewelleryFromDb()
-      .then(setJewellery)
-      .catch((err) => console.warn("Could not load the jewellery:", err.message))
-      .finally(() => setIsLoaded((prev) => ({ ...prev, jewellery: true })));
+      .then((list) => {
+        setJewellery(list);
+        setIsJewelleryLoaded(true);
+      })
+      .catch((err) => console.warn("Could not load the jewellery:", err.message));
   }, [needsJewellery]);
 
   const isMissing = Boolean(slug) && !openItem && isLoaded[page];
@@ -271,6 +284,12 @@ export function App() {
       })
       .catch((err) => console.warn("Could not check the bag and wishlist:", err.message));
   }, [cartDrawerOpen, isWishlistOpen]);
+
+  const leaveBagFor = (tab) => {
+    setCartDrawerOpen(false);
+    handleTabChange(tab);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // Cart Handlers
   const handleAddToCart = (productWithCustomizations, openBag = false) => {
@@ -405,6 +424,8 @@ export function App() {
           <HomePage
             siteSettings={siteSettings}
             products={products}
+            shopStatus={shopStatus}
+            onRetryShop={retryShop}
             wishlist={wishedIds("nails")}
             onOpenQuiz={() => setQuizModalOpen(true)}
             onOpenCustomOrder={() => setCustomOrderModalOpen(true)}
@@ -422,6 +443,8 @@ export function App() {
         {activeTab === "shop" && (
           <ShopPage
             products={products}
+            status={shopStatus}
+            onRetry={retryShop}
             initialCollectionFilter={shopCategoryFilter}
             favourites={siteSettings?.favourites}
             onOpenCustomOrder={() => setCustomOrderModalOpen(true)}
@@ -576,10 +599,17 @@ export function App() {
         onUpdateQuantity={handleUpdateCartQuantity}
         onRemoveItem={handleRemoveCartItem}
         onClearCart={handleClearCart}
-        onExploreShop={() => {
+        siteSettings={siteSettings}
+        picks={picks}
+        onExploreShop={() => leaveBagFor("shop")}
+        onExploreJewellery={() => leaveBagFor("jewellery")}
+        onOpenQuiz={() => {
           setCartDrawerOpen(false);
-          handleTabChange("shop");
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          setQuizModalOpen(true);
+        }}
+        onOpenProduct={(item) => {
+          setCartDrawerOpen(false);
+          (item.page === "jewellery" ? showJewellery : showProduct)(item);
         }}
       />
 
@@ -613,6 +643,7 @@ export function App() {
       />
 
       {/* 8. Floating Spin to Win Trigger Badge (Bottom-Left) */}
+      {!isAdmin && <TabShades />}
       {!isAdmin && <SpinLauncherBadge onClick={() => setSpinWheel("asked")} />}
       {!isAdmin && (
         <TabBar

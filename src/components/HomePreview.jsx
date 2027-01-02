@@ -1,5 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { getStoredProducts, syncProductsWithDb } from "../data/productStore.js";
+import { bagPicks } from "../data/homeContent.js";
+import { fetchJewelleryFromDb } from "../services/api.js";
+import { EmptyBag } from "./EmptyBag.jsx";
+import { TabShades } from "./TabIcons.jsx";
 import { Footer } from "./Footer.jsx";
 import { AboutSection } from "./AboutSection.jsx";
 import { HomePage } from "./HomePage.jsx";
@@ -17,6 +21,8 @@ export const HomePreview = () => {
   const [settings, setSettings] = useState(null);
   const [showing, setShowing] = useState(null); // the part being edited
   const [products, setProducts] = useState(getStoredProducts);
+  const [jewellery, setJewellery] = useState([]);
+  const [shopStatus, setShopStatus] = useState("loading");
 
   useEffect(() => {
     const onMessage = (e) => {
@@ -26,17 +32,47 @@ export const HomePreview = () => {
     };
     window.addEventListener("message", onMessage);
     tellAdmin({ type: "gog-preview-ready" });
-    syncProductsWithDb().then((list) => Array.isArray(list) && setProducts(list)).catch(nothing);
+    syncProductsWithDb()
+      .then((list) => {
+        setProducts(list);
+        setShopStatus("ready");
+      })
+      .catch(() => setShopStatus("failed"));
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
+  const isBag = showing?.id === "bag";
   useEffect(() => {
+    if (isBag) fetchJewelleryFromDb().then(setJewellery).catch(() => {});
+  }, [isBag]);
+
+  // Shows the part of the bag that was just changed: what it suggests, or the words above
+  const suggestions = isBag && settings ? JSON.stringify([settings.bagPicks, settings.homeText?.showBagPicks, settings.homeText?.bagPicksTitle]) : "";
+  const lastSuggestions = useRef("");
+  useEffect(() => {
+    if (!isBag) return;
+    const isChanged = lastSuggestions.current && lastSuggestions.current !== suggestions;
+    lastSuggestions.current = suggestions;
+    window.scrollTo({ top: isChanged ? (document.querySelector(".empty-bag h5")?.offsetTop ?? 16) - 16 : 0, behavior: "smooth" });
+  }, [isBag, settings, suggestions]);
+
+  useEffect(() => {
+    if (!isBag) lastSuggestions.current = "";
     if (showing?.id) {
       document.querySelector(`[data-edit="${showing.id}"]`)?.scrollIntoView({ block: "start", behavior: "instant" });
     }
-  }, [showing]);
+  }, [showing, isBag]);
 
   if (!settings) return null;
+
+  if (isBag) {
+    return (
+      <div className="home-preview bag-preview" onClickCapture={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+        <TabShades />
+        <EmptyBag siteSettings={settings} picks={bagPicks(products, jewellery, settings)} />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -56,6 +92,7 @@ export const HomePreview = () => {
           <HomePage
             siteSettings={settings}
             products={products}
+            shopStatus={shopStatus}
             wishlist={[]}
             onOpenQuiz={nothing}
             onOpenCustomOrder={nothing}

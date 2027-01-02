@@ -12,7 +12,7 @@ import {
   ArrowRight
 } from "lucide-react";
 import { fetchJewelleryFromDb } from "../services/api.js";
-import { DEFAULT_JEWELLERY_PRODUCTS } from "../../server/data/defaultJewellery.js";
+import { LoadFailed, LoadingCards } from "./LoadingCards.jsx";
 import { Photo } from "./Photo.jsx";
 import { PageLink } from "./PageLink.jsx";
 import { itemPath } from "../utils/pages.js";
@@ -26,6 +26,8 @@ const CATEGORIES = [
   "Western Earrings"
 ];
 
+let lastLoaded = []; // so coming back to this page shows the pieces at once
+
 export const JewelleryPage = ({
   onQuickView,
   onAddToCart,
@@ -33,8 +35,8 @@ export const JewelleryPage = ({
   onToggleWishlist,
   initialCategory = "All Pieces"
 }) => {
-  const [products, setProducts] = useState(DEFAULT_JEWELLERY_PRODUCTS);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState(lastLoaded);
+  const [status, setStatus] = useState("loading"); // "loading", "failed" or "ready"
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("featured"); // 'featured' | 'price-low' | 'price-high' | 'rating'
@@ -43,19 +45,14 @@ export const JewelleryPage = ({
 
   // Fetch real jewellery from database
   const loadJewellery = async () => {
-    setLoading(true);
+    setStatus("loading");
     try {
-      const data = await fetchJewelleryFromDb();
-      if (Array.isArray(data) && data.length > 0) {
-        setProducts(data);
-      } else {
-        setProducts(DEFAULT_JEWELLERY_PRODUCTS);
-      }
+      lastLoaded = await fetchJewelleryFromDb();
+      setProducts(lastLoaded);
+      setStatus("ready");
     } catch (err) {
-      console.warn("Using offline jewellery catalog:", err.message);
-      setProducts(DEFAULT_JEWELLERY_PRODUCTS);
-    } finally {
-      setLoading(false);
+      console.warn("Could not load the jewellery:", err.message);
+      setStatus("failed");
     }
   };
 
@@ -163,7 +160,7 @@ export const JewelleryPage = ({
                 }`}
               >
                 <span>{cat}</span>
-                <span
+                {products.length > 0 && <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                     selectedCategory === cat
                       ? "bg-white/20 text-[#D6B477]"
@@ -171,7 +168,7 @@ export const JewelleryPage = ({
                   }`}
                 >
                   {count}
-                </span>
+                </span>}
               </button>
             );
           })}
@@ -230,10 +227,10 @@ export const JewelleryPage = ({
 
         {/* Products Count Indicator */}
         <div className="flex items-center justify-between mb-6 text-xs text-[#5A5255] font-semibold">
-          <span>
+          {products.length > 0 && <span>
             Showing <strong className="text-[#64263C]">{sortedProducts.length}</strong> handcrafted jewellery design(s)
-          </span>
-          {loading && (
+          </span>}
+          {status === "loading" && (
             <span className="flex items-center gap-1.5 text-xs text-[#64263C]">
               <RotateCw className="w-3.5 h-3.5 animate-spin text-[#D6B477]" />
               Syncing latest designs...
@@ -242,7 +239,16 @@ export const JewelleryPage = ({
         </div>
 
         {/* Product Grid */}
-        {sortedProducts.length === 0 ? (
+        {products.length === 0 && status === "loading" ? (
+          <LoadingCards className="jewel-grid" count={4} />
+        ) : products.length === 0 && status === "failed" ? (
+          <LoadFailed what="our jewellery" onRetry={loadJewellery} />
+        ) : products.length === 0 ? (
+          <div className="shop-empty">
+            <h2>New jewellery is on the way</h2>
+            <p>We're choosing the next pieces. Please check back soon.</p>
+          </div>
+        ) : sortedProducts.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-3xl border border-pink-200/80 p-8 shadow-sm">
             <Gem className="w-12 h-12 text-[#D6B477] mx-auto mb-3" />
             <h3 className="text-lg font-serif font-bold text-[#64263C]">

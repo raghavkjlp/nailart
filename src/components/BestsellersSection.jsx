@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Sparkles, ArrowRight } from "lucide-react";
-import { PRODUCTS } from "../data/products.js";
 import { homeFavourites, homeText } from "../data/homeContent.js";
+import { LoadFailed, LoadingCards } from "./LoadingCards.jsx";
 import { ProductCard } from "./ProductCard.jsx";
 import { PageLink } from "./PageLink.jsx";
 import { EditSpot } from "./EditSpot.jsx";
@@ -21,7 +21,9 @@ const inTab = (product, { id, word }) =>
 const badgeFor = (product, isTop) => (isTop ? "★ Our no. 1 pick" : product.badge === "Bestseller" ? "We love it" : product.badge);
 
 export const BestsellersSection = ({
-  products = PRODUCTS,
+  products,
+  status, // "loading", "failed" or "ready"
+  onRetry,
   siteSettings,
   onQuickView,
   onAddToCart,
@@ -54,6 +56,20 @@ export const BestsellersSection = ({
     rowRef.current?.querySelectorAll(".product-card").forEach((card) => observer.observe(card));
     return () => observer.disconnect();
   }, [shownIds]);
+
+  if (activeProducts.length === 0 && status !== "ready") {
+    return (
+      <section className="glam-section bestsellers">
+        <div className="container-custom">
+          <div className="glam-head">
+            <h2>{text.favTitle}</h2>
+            <p>{text.favIntro}</p>
+          </div>
+          {status === "failed" ? <LoadFailed what="our favourites" onRetry={onRetry} /> : <LoadingCards className="product-row" count={4} />}
+        </div>
+      </section>
+    );
+  }
 
   // If no products at all in store
   if (activeProducts.length === 0) {

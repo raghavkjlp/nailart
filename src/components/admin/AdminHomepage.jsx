@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from "react";
-import { ChevronDown, ChevronUp, Hash, Heart, Layers, MessageCircleHeart, PackageOpen, Plus, Quote, Star, Type, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Hash, Heart, Layers, MessageCircleHeart, PackageOpen, Plus, Quote, ShoppingBag, Star, Type, X } from "lucide-react";
 import { DEFAULT_ABOUT, aboutText } from "../../data/aboutContent.js";
-import { DEFAULT_TEXT, MAX_FAVOURITES, NO_NUMBER, homeFavourites, homeReviews, homeText } from "../../data/homeContent.js";
+import { DEFAULT_TEXT, MAX_BAG_PICKS, MAX_FAVOURITES, NO_NUMBER, bagPicks, homeFavourites, homeReviews, homeText } from "../../data/homeContent.js";
 import { FEATURED_COLLECTIONS } from "../../data/products.js";
 import { updateSiteSettings } from "../../services/api.js";
 import { Photo, PhotoPicker, isLive, itemId } from "./AdminUi.jsx";
@@ -17,6 +17,7 @@ const DEFAULT_FEATURED = {
 const SECTIONS = [
   ["headline", "Headline", Type],
   ["hero", "Main photo"],
+  ["bag", "Empty bag", ShoppingBag],
   ["quote", "Photo quote", Quote],
   ...FEATURED_COLLECTIONS.map((item) => [item.id, item.title]),
   ["favourites", "Favourite sets", Heart],
@@ -79,25 +80,28 @@ const TEXT_SHEETS = {
     }
   }
 };
+const BAG_FIELDS = [["bagScript", "Handwritten line", 24], ["bagTitle", "Title", 40], ["bagLine", "Line below it", 100]];
 const NUMBER_KEYS = ["stat1", "stat2", "rating"]; // clearing one hides its box
 
 const withoutNumbers = (form) =>
   Object.fromEntries(Object.entries(form).map(([key, value]) => [key, NUMBER_KEYS.includes(key) && !value.trim() && DEFAULT_TEXT[key] ? NO_NUMBER : value]));
 
+const bagWords = ({ picks: _picks, ...words }) => words;
+
 /** Chosen sets in order, with the rest below to add */
-const SetPicker = ({ nails, picks, onChange }) => {
+const SetPicker = ({ items, picks, max, where, firstNote, onChange }) => {
   const swap = (i, j) => onChange(picks.map((id, at) => (at === i ? picks[j] : at === j ? picks[i] : id)));
-  const others = nails.filter((item) => isLive(item) && !picks.includes(itemId(item)));
+  const others = items.filter((item) => isLive(item) && !picks.includes(itemId(item)));
   return (
     <div className="set-picker">
-      <span className="field-label">On the homepage ({picks.length} of {MAX_FAVOURITES})</span>
+      <span className="field-label">{where} ({picks.length} of {max})</span>
       <ol>
         {picks.map((id, i) => {
-          const item = nails.find((nail) => itemId(nail) === id);
+          const item = items.find((other) => itemId(other) === id);
           return (
             <li key={id}>
               <Photo src={item.image} />
-              <span><b>{item.name}</b>{i === 0 && <small>Our no. 1 pick</small>}</span>
+              <span><b>{item.name}</b>{i === 0 && firstNote && <small>{firstNote}</small>}</span>
               <button type="button" aria-label={`Move ${item.name} up`} disabled={i === 0} onClick={() => swap(i, i - 1)}><ChevronUp /></button>
               <button type="button" aria-label={`Move ${item.name} down`} disabled={i === picks.length - 1} onClick={() => swap(i, i + 1)}><ChevronDown /></button>
               <button type="button" aria-label={`Remove ${item.name}`} onClick={() => onChange(picks.filter((other) => other !== id))}><X /></button>
@@ -106,10 +110,10 @@ const SetPicker = ({ nails, picks, onChange }) => {
         })}
       </ol>
       {others.length > 0 && <>
-        <span className="field-label">{picks.length < MAX_FAVOURITES ? "Tap to add" : "Remove one above to add another"}</span>
+        <span className="field-label">{picks.length < max ? "Tap to add" : "Remove one above to add another"}</span>
         <div className="set-choices">
           {others.map((item) => (
-            <button key={itemId(item)} type="button" disabled={picks.length >= MAX_FAVOURITES} onClick={() => onChange([...picks, itemId(item)])}>
+            <button key={itemId(item)} type="button" disabled={picks.length >= max} onClick={() => onChange([...picks, itemId(item)])}>
               <Photo src={item.image} /><span><Plus />{item.name}</span>
             </button>
           ))}
@@ -119,7 +123,7 @@ const SetPicker = ({ nails, picks, onChange }) => {
   );
 };
 
-export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notify, onViewHome, onOpenReviews, onPage }) => {
+export const AdminHomepage = ({ nails, jewellery, siteSettings, onUpdateSiteSettings, notify, onViewHome, onOpenReviews, onPage }) => {
   const [editing, setEditing] = useState(null); // an id from SECTIONS, or review-<id>
   const [draft, setDraft] = useState(null); // unsaved changes, shown in the preview only
   const [device, setDevice] = useState(thisDevice);
@@ -152,6 +156,7 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
   if (draft && editing === "hero") shown.featuredSet = draft;
   if (draft && collection) shown.collectionCovers = { ...covers, [editing]: draft.image };
   if (draft && editing === "favourites") Object.assign(shown, { favourites: draft.picks, homeText: { ...savedText, favTitle: draft.favTitle, favIntro: draft.favIntro } });
+  if (draft && editing === "bag") Object.assign(shown, { bagPicks: draft.picks, homeText: { ...savedText, ...bagWords(draft) } });
   if (draft && textSheet) shown[savedIn] = { ...savedText, ...withoutNumbers(draft) };
   if (draft && review) shown.reviews = withReview(draft);
 
@@ -195,6 +200,21 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
       favourites: picks,
       homeText: Object.fromEntries(Object.entries(words).map(([key, value]) => [key, value.trim() === DEFAULT_TEXT[key] ? "" : value]))
     }, ownFavourites);
+
+  const bagItems = [...liveNails, ...jewellery.filter(isLive).map((item) => ({ ...item, id: itemId(item) }))];
+  const bagKeys = [...BAG_FIELDS.map(([key]) => key), "showBagPicks", "bagPicksTitle"];
+  const bag = {
+    ...Object.fromEntries(bagKeys.map((key) => [key, currentText[key]])),
+    picks: bagPicks(liveNails, bagItems.slice(liveNails.length), { ...siteSettings, homeText: {} }).map(({ id }) => id)
+  };
+  const ownBag = { bagPicks: siteSettings?.bagPicks || [], homeText: Object.fromEntries(bagKeys.map((key) => [key, savedText[key] || ""])) };
+  const saveBag = ({ picks, ...words }) => {
+    const isUntouched = !ownBag.bagPicks.length && picks.join() === bag.picks.join(); // keeps following the homepage favourites
+    return saveAndClose("Empty bag updated", {
+      bagPicks: isUntouched ? [] : picks,
+      homeText: Object.fromEntries(Object.entries(words).map(([key, value]) => [key, value.trim() === DEFAULT_TEXT[key] ? "" : value]))
+    }, ownBag);
+  };
 
   const textKeys = textSheet ? [...textSheet.fields.map(([key]) => key), ...(textSheet.hideKey ? [textSheet.hideKey] : [])] : [];
   const sheetProps = { saveLabel: "Update homepage", deleteLabel: "Delete review", onDraft: setDraft, onClose: close };
@@ -259,9 +279,47 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
           {(form, change) => (
             <>
               <p className="quiet">The first set gets the gold frame. If you hide or delete a set, it leaves the homepage by itself.</p>
-              <SetPicker nails={nails} picks={form.picks} onChange={(picks) => change({ picks })} />
+              <SetPicker items={nails} max={MAX_FAVOURITES} where="On the homepage" firstNote="Our no. 1 pick" picks={form.picks} onChange={(picks) => change({ picks })} />
               <TextField label="Title" value={form.favTitle} maxLength={60} placeholder={DEFAULT_TEXT.favTitle} onChange={(favTitle) => change({ favTitle })} />
               <TextField label="Line below it" value={form.favIntro} maxLength={200} placeholder={DEFAULT_TEXT.favIntro} onChange={(favIntro) => change({ favIntro })} />
+            </>
+          )}
+        </EditSheet>
+      )}
+
+      {editing === "bag" && (
+        <EditSheet
+          {...sheetProps}
+          key={editing}
+          title="Empty bag"
+          saveLabel="Update empty bag"
+          start={bag}
+          check={(form) => (form.picks.length || form.showBagPicks === "no" ? "" : "Choose at least one, or turn this part off")}
+          onSave={saveBag}
+          onReset={
+            ownBag.bagPicks.length || bagKeys.some((key) => savedText[key])
+              ? () => saveBag({ picks: [], ...Object.fromEntries(bagKeys.map((key) => [key, ""])) })
+              : null
+          }
+        >
+          {(form, change) => (
+            <>
+              <p className="quiet">Customers see this when they open the bag before adding anything.</p>
+              {BAG_FIELDS.map(([key, label, maxLength]) => (
+                <TextField key={key} label={label} value={form[key]} maxLength={maxLength} placeholder={DEFAULT_TEXT[key]} onChange={(value) => change({ [key]: value })} />
+              ))}
+              <label className="check">
+                <input type="checkbox" checked={form.showBagPicks !== "no"} onChange={(e) => change({ showBagPicks: e.target.checked ? "yes" : "no" })} />
+                Suggest a few things to buy
+              </label>
+              {form.showBagPicks !== "no" && (
+                <>
+                  <TextField label="Title above them" value={form.bagPicksTitle} maxLength={40} placeholder={DEFAULT_TEXT.bagPicksTitle} onChange={(bagPicksTitle) => change({ bagPicksTitle })} />
+                  <SetPicker items={bagItems} max={MAX_BAG_PICKS} where="In the empty bag" picks={form.picks} onChange={(picks) => change({ picks })} />
+                  <p className="quiet">3 or 6 look best. If you hide or delete one, it leaves the bag by itself.</p>
+                </>
+              )}
+              <p className="quiet">Leave a box empty to use the original words.</p>
             </>
           )}
         </EditSheet>

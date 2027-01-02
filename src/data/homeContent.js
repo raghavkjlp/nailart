@@ -18,7 +18,12 @@ export const DEFAULT_TEXT = {
   stat2: "",
   stat2Label: "Customer reviews",
   rating: "",
-  ratingLabel: "Average rating"
+  ratingLabel: "Average rating",
+  bagScript: "Treat yourself",
+  bagTitle: "Your bag is empty",
+  bagLine: "Let’s fill it with something pretty.",
+  showBagPicks: "yes",
+  bagPicksTitle: "We can’t stop looking at"
 };
 
 // Saved in place of a number the admin has cleared, because a blank means "use the original"
@@ -39,6 +44,20 @@ export const MAX_FAVOURITES = 6;
 export const homeFavourites = (products, settings) => {
   const chosen = (settings?.favourites || []).map((id) => products.find((product) => product.id === id)).filter(Boolean);
   return (chosen.length ? chosen : products).slice(0, MAX_FAVOURITES);
+};
+
+export const MAX_BAG_PICKS = 6;
+
+/** What an empty bag suggests: the nails and jewellery the admin chose, or the first three homepage favourites */
+export const bagPicks = (nails, jewellery, settings, isAllLoaded = true) => {
+  if (homeText(settings).showBagPicks === "no") return [];
+  const on = (list, page) => list.filter((item) => item.isAvailable !== false).map((item) => ({ ...item, page }));
+  const shop = on(nails, "shop");
+  const all = [...shop, ...on(jewellery, "jewellery")];
+  const ids = settings?.bagPicks || [];
+  const chosen = ids.map((id) => all.find((item) => item.id === id)).filter(Boolean);
+  if (chosen.length || (ids.length && !isAllLoaded)) return chosen.slice(0, MAX_BAG_PICKS);
+  return homeFavourites(shop, settings).slice(0, 3);
 };
 
 export const homeReviews = (settings) => settings?.reviews || [];

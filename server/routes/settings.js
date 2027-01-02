@@ -23,9 +23,15 @@ const TEXT_LIMITS = {
   stat2: 12,
   stat2Label: 40,
   rating: 4,
-  ratingLabel: 40
+  ratingLabel: 40,
+  bagScript: 24,
+  bagTitle: 40,
+  bagLine: 100,
+  showBagPicks: 3,
+  bagPicksTitle: 40
 };
 const MAX_FAVOURITES = 6;
+const MAX_BAG_PICKS = 6;
 const MAX_REVIEWS = 30;
 const MAX_FAQS = 20;
 
@@ -85,6 +91,7 @@ const serializeSettings = (doc) => {
       collectionCovers: {},
       homeText: {},
       favourites: [],
+      bagPicks: [],
       reviews: null,
       aboutText: {},
       faqs: null
@@ -99,6 +106,7 @@ const serializeSettings = (doc) => {
     collectionCovers: toObject(doc.collectionCovers),
     homeText: toObject(doc.homeText),
     favourites: doc.favourites || [],
+    bagPicks: doc.bagPicks || [],
     reviews: doc.reviews || null,
     aboutText: toObject(doc.aboutText),
     faqs: doc.faqs || null
@@ -131,7 +139,7 @@ router.get("/", async (req, res) => {
  */
 router.put("/", requireAdmin, async (req, res) => {
   try {
-    const { featuredSet, collectionCovers, homeText, favourites, reviews, aboutText, faqs } = req.body || {};
+    const { featuredSet, collectionCovers, homeText, favourites, bagPicks, reviews, aboutText, faqs } = req.body || {};
 
     const existing = await SiteSettings.findOne({ key: "default" });
     const current = serializeSettings(existing);
@@ -166,10 +174,13 @@ router.put("/", requireAdmin, async (req, res) => {
       return res.status(400).json({ success: false, message: "That photo link isn't a web address" });
     }
 
-    const isFavourites = (ids) => Array.isArray(ids) && ids.length <= MAX_FAVOURITES && new Set(ids).size === ids.length &&
+    const isPicks = (ids, max) => Array.isArray(ids) && ids.length <= max && new Set(ids).size === ids.length &&
       ids.every((id) => typeof id === "string" && /^[\w-]{1,100}$/.test(id));
-    if (favourites !== undefined && !isFavourites(favourites)) {
+    if (favourites !== undefined && !isPicks(favourites, MAX_FAVOURITES)) {
       return res.status(400).json({ success: false, message: `Choose up to ${MAX_FAVOURITES} different sets` });
+    }
+    if (bagPicks !== undefined && !isPicks(bagPicks, MAX_BAG_PICKS)) {
+      return res.status(400).json({ success: false, message: `Choose up to ${MAX_BAG_PICKS} different things for the bag` });
     }
 
     let nextReviews = current.reviews;
@@ -207,6 +218,7 @@ router.put("/", requireAdmin, async (req, res) => {
           collectionCovers: nextCovers,
           homeText: withText(current.homeText, homeText, TEXT_LIMITS),
           favourites: favourites ?? current.favourites,
+          bagPicks: bagPicks ?? current.bagPicks,
           reviews: nextReviews,
           aboutText: withText(current.aboutText, aboutText, ABOUT_LIMITS),
           faqs: nextFaqs

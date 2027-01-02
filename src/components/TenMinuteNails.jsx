@@ -32,7 +32,8 @@ export const TenMinuteNails = () => {
 
   // Distances depend on how wide the picture is, so the film is laid out again when that changes
   useEffect(() => {
-    const stage = root.current.querySelector(".ten-stage");
+    const section = root.current; // kept, because a resize can still arrive just after the page is left
+    const stage = section.querySelector(".ten-stage");
     let width = 0;
     const build = () => {
       if (stage.clientWidth === width) return;
@@ -41,7 +42,7 @@ export const TenMinuteNails = () => {
       const wasPlaying = film.current[0]?.playState === "running";
       film.current.forEach((animation) => animation.cancel());
       film.current = Object.entries(tracks(width / 100)).flatMap(([selector, frames]) =>
-        [...root.current.querySelectorAll(selector)].map((el) => {
+        [...section.querySelectorAll(selector)].map((el) => {
           const animation = el.animate(frames.map(([ms, style, easing = "ease-in-out"]) => ({ offset: ms / LOOP, easing, ...style })), { duration: LOOP, iterations: Infinity });
           if (!wasPlaying) animation.pause();
           animation.currentTime = at;

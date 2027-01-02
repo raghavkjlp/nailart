@@ -139,6 +139,7 @@ html:has(.adm dialog[open]) { overflow: hidden; }
 .adm .set-picker li :is(b, small) { display: block; overflow-wrap: break-word; line-height: 1.25; }
 .adm .set-picker li small { margin-top: 2px; color: var(--warn); }
 .adm .set-picker li button { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--wine); }
+@media (max-width: 359px) { .adm .set-picker li img { width: 44px; height: 44px; margin-right: 8px; } .adm .set-picker li b { font-size: 0.92rem; letter-spacing: -0.01em; } .adm .set-picker li button { flex-basis: 40px; } }
 .adm .set-picker li button:disabled { opacity: 0.25; }
 .adm .set-picker li svg { width: 22px; height: 22px; }
 .adm .set-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 8px; }

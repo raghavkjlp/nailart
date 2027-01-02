@@ -187,6 +187,7 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
         {tab === "homepage" && (
           <AdminHomepage
             nails={catalog.items.nails}
+            jewellery={catalog.items.jewellery}
             siteSettings={siteSettings}
             onUpdateSiteSettings={onUpdateSiteSettings}
             notify={notify}

@@ -46,6 +46,11 @@ const SiteSettingsSchema = new mongoose.Schema(
       type: [String],
       default: []
     },
+    // Ids of the nails and jewellery an empty bag suggests. Empty means the first homepage favourites.
+    bagPicks: {
+      type: [String],
+      default: []
+    },
     // null means the built-in reviews; checked in routes/settings.js
     reviews: {
       type: mongoose.Schema.Types.Mixed,

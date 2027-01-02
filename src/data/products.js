@@ -3,11 +3,6 @@
 // Centralized product dataset. Synced with dynamic productStore.
 // ============================================================================
 
-import { getStoredProducts, COQUETTE_AFFAIR_TEMPLATE } from "./productStore.js";
-
-// Active dynamic products
-export const PRODUCTS = getStoredProducts();
-
 // Featured Collections metadata for homepage cards
 export const FEATURED_COLLECTIONS = [
   {

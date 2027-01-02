@@ -14,6 +14,8 @@ import { CustomerReviews } from "./CustomerReviews.jsx";
 export const HomePage = ({
   siteSettings,
   products,
+  shopStatus,
+  onRetryShop,
   wishlist,
   onOpenQuiz,
   onOpenCustomOrder,
@@ -39,6 +41,8 @@ export const HomePage = ({
     />
     <BestsellersSection
       products={products}
+      status={shopStatus}
+      onRetry={onRetryShop}
       siteSettings={siteSettings}
       onQuickView={onQuickView}
       onAddToCart={onAddToCart}

@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X, Trash2, Plus, Minus, ShoppingBag, Sparkles } from "lucide-react";
 import { CartCheckout } from "./OrderCheckout.jsx";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
+import { EmptyBag } from "./EmptyBag.jsx";
 import { Photo } from "./Photo.jsx";
 import { bagPageMotion } from "../utils/bagPageMotion.js";
 
@@ -49,7 +50,12 @@ const BagPage = ({
   onUpdateQuantity,
   onRemoveItem,
   onClearCart,
-  onExploreShop
+  siteSettings,
+  picks,
+  onExploreShop,
+  onExploreJewellery,
+  onOpenQuiz,
+  onOpenProduct
 }) => {
   const panelRef = useRef(null);
   const shadeRef = useRef(null);
@@ -125,24 +131,14 @@ const BagPage = ({
         {/* Items List */}
         <div className="flex-1 overflow-y-auto p-5 divide-y divide-pink-100">
           {cartItems.length === 0 ? (
-            <div className="py-16 text-center">
-              <div className="w-16 h-16 rounded-full bg-pink-100 text-3xl flex items-center justify-center mx-auto mb-4">
-                💅🏻
-              </div>
-              <h4 className="font-serif font-bold text-lg text-[#64263C] mb-1">Your bag is empty</h4>
-              <p className="text-xs text-[#5A5255] max-w-xs mx-auto mb-6">
-                Discover your signature press-on vibe and treat yourself to salon luxury at home.
-              </p>
-              <button
-                onClick={() => {
-                  onClose();
-                  onExploreShop?.();
-                }}
-                className="btn-primary text-xs py-2.5 px-6"
-              >
-                Explore Nail Sets ✨
-              </button>
-            </div>
+            <EmptyBag
+              siteSettings={siteSettings}
+              picks={picks}
+              onExploreShop={onExploreShop}
+              onExploreJewellery={onExploreJewellery}
+              onOpenQuiz={onOpenQuiz}
+              onOpenProduct={onOpenProduct}
+            />
           ) : (
             cartItems.map((item, idx) => (
               <div key={`${item.id}-${idx}`} className={`bag-item py-4 flex gap-4 items-center ${item.soldOut ? "is-sold-out" : ""}`}>

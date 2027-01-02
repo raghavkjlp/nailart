@@ -1,9 +1,9 @@
 import React from "react";
 
 // The bottom bar's own pictures. They share one light (top left), one rose gloss and one metal gold.
-// The colours live in the wheel's drawing, which is always on the page beside them.
-const Shades = () => (
-  <defs>
+// Their colours, kept apart from the bar because a browser may not use ones from a part that is hidden.
+export const TabShades = () => (
+  <svg className="sr-only" aria-hidden="true"><defs>
     <linearGradient id="tab-gold" x1="0" y1="0" x2="1" y2="0.35">
       <stop stopColor="#b17a34" /><stop offset="0.22" stopColor="#efcf8e" /><stop offset="0.38" stopColor="#fff5d6" />
       <stop offset="0.6" stopColor="#dcb166" /><stop offset="1" stopColor="#a56d2b" />
@@ -23,7 +23,7 @@ const Shades = () => (
     <radialGradient id="tab-shine" cx="0.34" cy="0.2" r="0.62">
       <stop stopColor="#fff" stopOpacity="0.62" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
     </radialGradient>
-  </defs>
+  </defs></svg>
 );
 
 const stripe = (i) => `M${10 + i * 5.6} 5h5.600L${5 + (i + 1) * 7.6} 17v2a3.800 3.800 0 0 1-7.600 0v-2Z`;
@@ -91,6 +91,8 @@ const ART = {
   )
 };
 
+export const TabArt = ({ name }) => ART[name];
+
 export const TabIcon = ({ name, className = "" }) => <svg className={`tab-icon is-${name} ${className}`} viewBox="0 0 48 48" aria-hidden="true">{ART[name]}</svg>;
 
 const SLICES = ["#6b2842", "#f9c6d5", "#c0547c", "#fff0f4", "#6b2842", "#f9c6d5", "#c0547c", "#fff0f4"];
@@ -98,7 +100,6 @@ const edge = (i) => `${(23.5 * Math.sin((i * Math.PI) / 4)).toFixed(2)} ${(-23.5
 
 export const TabWheel = ({ className = "" }) => (
   <svg className={`tab-wheel ${className}`} viewBox="-28 -28 56 56" aria-hidden="true">
-    <Shades />
     <circle r="28" fill="url(#tab-gold)" />
     <circle r="25" fill="#fff" />
     <g className="turns">

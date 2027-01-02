@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { ArrowUpDown, ListFilter, Search, Sparkles, X } from "lucide-react";
-import { PRODUCTS } from "../data/products.js";
 import { FILTERS, collectionsOf, findSets, usefulFilters } from "../utils/shopFilters.js";
 import { createWhatsAppUrl } from "../utils/whatsapp.js";
+import { LoadFailed, LoadingCards } from "./LoadingCards.jsx";
 import { ProductCard } from "./ProductCard.jsx";
 import { ShopFilters } from "./ShopFilters.jsx";
 
@@ -36,7 +36,9 @@ const QuizCard = ({ onOpen }) => (
 );
 
 export const ShopPage = ({
-  products = PRODUCTS,
+  products,
+  status, // "loading", "failed" or "ready"
+  onRetry,
   onQuickView,
   onAddToCart,
   initialCollectionFilter = "All",
@@ -136,6 +138,13 @@ export const ShopPage = ({
 
         {sets.length > 0 ? (
           <div className="product-grid glow-cards">{cards}</div>
+        ) : !live.length && status === "loading" ? (
+          <>
+            <div className="ghost-tools" aria-hidden="true"><i /><b /><b /><b /></div>
+            <LoadingCards className="product-grid" />
+          </>
+        ) : !live.length && status === "failed" ? (
+          <LoadFailed what="our nail sets" onRetry={onRetry} />
         ) : (
           <div className="shop-empty">
             {live.length ? (
