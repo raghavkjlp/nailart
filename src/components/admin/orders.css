@@ -28,6 +28,7 @@
   .adm .tabs { padding-inline: 2px; }
   .adm .tabs button:not(.add-button, .only-wide) { font-size: 10px !important; }
   .adm .add-button { width: 44px; height: 44px; }
+  .adm .add-button > span { top: calc(100% + 18px); font-size: 10px; }
   .adm .panel.order-pay, .adm .order-sheet .order-pay { grid-template-columns: 1fr; }
   .adm .page-head .stat { padding-inline: 8px; }
   .adm .sale-kinds button { font-size: 13px; }

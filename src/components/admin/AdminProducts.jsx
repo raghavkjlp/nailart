@@ -156,14 +156,14 @@ export const AdminProducts = ({ catalog, filters, onFilters, fail, notify, onAdd
 
   return (
     <>
-      <header className="page-head">
+      <header className="page-head products-head">
         <div className="page-title">
           <h1>Products</h1>
           <p>Tap a photo to edit it, or a price to change it</p>
         </div>
         <div className="head-actions">
           <button type="button" className="btn soft small" onClick={() => onViewShop(kind)}><Eye />View shop</button>
-          <button type="button" className="btn small only-wide" onClick={() => onAdd(kind)}><Plus />Add {isNails ? "nail set" : "jewellery"}</button>
+          <button type="button" className="btn small" onClick={() => onAdd(kind)}><Plus />Add {isNails ? "nail set" : "jewellery"}</button>
         </div>
         <div className="stats">
           <Stat icon={Package} value={live} label="In your shop" onClick={() => onFilters({ ...filters, show: "live" })} />

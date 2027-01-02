@@ -173,7 +173,8 @@ html:has(.adm dialog[open]) { overflow: hidden; }
 .adm .tab-homepage { order: 5; }
 .adm .add-button { display: grid; place-items: center; place-self: start center; width: 58px; height: 58px; margin-top: -24px; border: 4px solid #fff; border-radius: 50%; background: linear-gradient(160deg, #ecd3a4, #c79f58); color: var(--deep); box-shadow: 0 8px 18px -6px rgb(100 38 60 / 0.55); }
 .adm .add-button svg { width: 28px; height: 28px; stroke-width: 2.4; }
-.adm .add-button span { display: none; }
+.adm .add-button { position: relative; }
+.adm .add-button > span { position: absolute; top: calc(100% + 8px); font-size: 12px; font-weight: 700; line-height: 1.2; color: #f3cfdb; }
 .adm .add-choice button { display: grid; justify-items: center; gap: 10px; padding: 28px 10px; border-radius: 20px; background: var(--gloss); color: #fff; }
 .adm .add-choice svg { width: 36px; height: 36px; color: var(--gold); }
 
@@ -182,6 +183,8 @@ html:has(.adm dialog[open]) { overflow: hidden; }
 .adm .page-head h1 { font-size: 32px; color: #fff; }
 .adm .page-head p { font-size: 14px; color: #f8dbe5; }
 .adm .head-actions { display: flex; gap: 8px; }
+/* On phones both buttons get their own row, so adding a product never needs a scroll */
+@media (max-width: 639px) { .adm .products-head .head-actions { display: grid; grid-template-columns: 1fr 1.25fr; width: 100%; } .adm .products-head .btn { min-height: 50px; padding: 0 6px; gap: 7px; white-space: nowrap; } }
 .adm .page-head .icon-btn { background: rgb(255 255 255 / 0.14); color: #fff; }
 .adm .page-head .btn:not(.soft) { background: linear-gradient(160deg, #ecd3a4, #c79f58); color: var(--deep); }
 .adm .page-head .btn.soft { padding: 0 14px; background: rgb(255 255 255 / 0.14); color: #fff; }
@@ -529,7 +532,7 @@ html:has(.adm dialog[open]) { overflow: hidden; }
   .adm .tabs button[aria-current], .adm .tabs button[aria-current]:hover { background: #fff !important; color: var(--wine) !important; font-weight: 700 !important; }
   .adm .add-button { display: flex; align-items: center; justify-content: center; gap: 8px; order: 0; place-self: auto; width: 100%; height: 50px; margin: 0 0 14px; border: 0; border-radius: 14px; font-weight: 700; }
   .adm .add-button svg { width: 22px; height: 22px; }
-  .adm .add-button span { display: inline; }
+  .adm .add-button > span { position: static; font-size: inherit; color: inherit; }
 
   .adm .screen { max-width: 1480px; margin-left: 244px; padding: 28px 32px 60px; }
   .adm .page-head { margin-bottom: 24px; padding: 28px 30px; border-radius: 28px; }

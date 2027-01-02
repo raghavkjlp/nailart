@@ -127,7 +127,7 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
       <nav className="tabs" aria-label="Admin">
         <strong><img src="/images/logo/icon-96.png" alt="" />Games of Gloss</strong>
         <button type="button" className="add-button" onClick={() => setAddOpen(true)} aria-label="Add a product">
-          <Plus /><span>Add a product</span>
+          <Plus /><span>Add<span className="wide-text"> a product</span></span>
         </button>
         {TABS.map(([id, label, Icon]) => (
           <button key={id} type="button" className={`tab-${id}`} aria-current={tab === id || (id === "homepage" && tab === "about" && window.innerWidth < 960) ? "page" : undefined} onClick={() => goTo(id)}>
