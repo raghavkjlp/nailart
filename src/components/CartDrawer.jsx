@@ -1,11 +1,49 @@
-import React from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X, Trash2, Plus, Minus, ShoppingBag, Sparkles } from "lucide-react";
 import { CartCheckout } from "./OrderCheckout.jsx";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
 import { Photo } from "./Photo.jsx";
+import { bagPageMotion } from "../utils/bagPageMotion.js";
 
-export const CartDrawer = ({
+/** The letter that comes out of the handbag and unfolds into the bag page. Only seen while it moves. */
+const Seal = () => <span className="paper-seal"><img src="/images/logo/round.webp" alt="" /></span>;
+
+const Flourish = () => (
+  <svg className="paper-flourish" viewBox="0 0 160 16" fill="none" stroke="#c8963e" strokeWidth="1.500" strokeLinecap="round">
+    <path d="M4 8h50c7 0 8-5 4-5s-4 6 6 5M156 8h-50c-7 0-8-5-4-5s4 6-6 5" />
+    <path d="M80 14c-5.500-3.800-8-6.200-8-9a4 4 0 0 1 8-1.500A4 4 0 0 1 88 5c0 2.800-2.500 5.200-8 9Z" fill="url(#tab-gold)" stroke="none" />
+  </svg>
+);
+
+const BagPaper = ({ ref }) => (
+  <div ref={ref} className="bag-paper" aria-hidden="true">
+    <div className="paper-sheet w-full max-w-md">
+      <div className="paper-shadow" />
+      <div className="paper-middle">
+        <div className="paper-print"><Seal /></div>
+        <i className="paper-crease" />
+      </div>
+      <div className="paper-bottom">
+        <div className="paper-front">
+          <div className="paper-print"><p>Your little bag of gloss</p><Flourish /></div>
+          <i className="paper-dim" />
+        </div>
+        <div className="paper-back"><span className="paper-script">with love</span></div>
+      </div>
+      <div className="paper-top">
+        <div className="paper-front">
+          <div className="paper-print"><span className="paper-script">Hello gorgeous</span><Flourish /></div>
+          <i className="paper-dim" />
+        </div>
+        <div className="paper-back"><Seal /></div>
+      </div>
+    </div>
+  </div>
+);
+
+const BagPage = ({
   isOpen,
+  onGone,
   onClose,
   cartItems,
   onUpdateQuantity,
@@ -13,7 +51,16 @@ export const CartDrawer = ({
   onClearCart,
   onExploreShop
 }) => {
-  if (!isOpen) return null;
+  const panelRef = useRef(null);
+  const shadeRef = useRef(null);
+  const paperRef = useRef(null);
+  const motionRef = useRef(null);
+  useLayoutEffect(() => {
+    motionRef.current ??= bagPageMotion({ panel: panelRef.current, shade: shadeRef.current, paper: paperRef.current });
+    if (isOpen) motionRef.current.open();
+    else motionRef.current.close(onGone);
+  }, [isOpen, onGone]);
+  useEffect(() => () => motionRef.current.stop(), []);
 
   const totalQuantity = cartItems.reduce((acc, item) => acc + (Number(item.quantity) || 1), 0);
   const canOrder = cartItems.filter((item) => !item.soldOut);
@@ -26,11 +73,14 @@ export const CartDrawer = ({
 
   return (
     <div
-      className="fixed inset-0 z-70 overflow-hidden bg-black/60 backdrop-blur-sm animate-fade-in flex justify-end"
-      onClick={onClose}
+      className={`fixed inset-0 z-70 overflow-hidden flex justify-end ${isOpen ? "" : "pointer-events-none"}`}
+      onClick={() => motionRef.current.skip() || onClose()}
     >
+      <div ref={shadeRef} className="bag-shade" />
+      <BagPaper ref={paperRef} />
       <div
-        className="w-full max-w-md bg-[#FFF9F5] h-full shadow-2xl border-l border-pink-200 flex flex-col justify-between animate-slide-left"
+        ref={panelRef}
+        className="bag-page w-full max-w-md bg-[#FFF9F5] h-full shadow-2xl border-l border-pink-200 flex flex-col justify-between"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -194,4 +244,16 @@ export const CartDrawer = ({
       </div>
     </div>
   );
+};
+
+/** Stays on the page a moment after closing, so the bag page can slip back into the bag */
+export const CartDrawer = (props) => {
+  const [isShown, setIsShown] = useState(props.isOpen);
+  const [hide] = useState(() => () => setIsShown(false));
+  if (props.isOpen && !isShown) setIsShown(true);
+  // The letter's handwriting, ready before the first tap
+  useEffect(() => {
+    document.fonts?.load('50px "Imperial Script"').catch(() => {});
+  }, []);
+  return isShown || props.isOpen ? <BagPage {...props} onGone={hide} /> : null;
 };

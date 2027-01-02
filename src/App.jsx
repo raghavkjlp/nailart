@@ -618,6 +618,7 @@ export function App() {
         <TabBar
           activeTab={activeTab}
           bagCount={totalCartCount}
+          isBagOpen={cartDrawerOpen}
           onGo={(tab) => {
             if (tab === "shop") setShopCategoryFilter("All");
             handleTabChange(tab);
