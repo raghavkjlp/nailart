@@ -11,7 +11,7 @@ export const PAGES = {
   home: {
     path: "/",
     title: "Games of Gloss | Press-On Nails & Jewellery in India",
-    description: "Handcrafted press-on nails and statement jewellery, delivered across India. Salon-finish nails in 10 minutes, reusable up to 5 times. A little gloss, a lot of glam.",
+    description: "Handmade press-on nails with a free prep kit. Salon finish in 10 minutes, reusable up to 5 times. Plus rings and jhumkas. Free delivery in India over ₹999.",
     image: LOGO
   },
   shop: {
@@ -80,12 +80,23 @@ export const safeJson = (data) => JSON.stringify(data).replace(/</g, "\\u003c");
 
 const shopData = {
   "@context": "https://schema.org",
-  "@type": "OnlineStore",
-  name: "Games of Gloss",
-  url: `${SITE}/`,
-  logo: `${SITE}/images/logo/icon-180.png`,
-  image: SITE + LOGO,
-  sameAs: ["https://www.instagram.com/games_of_gloss/"]
+  "@graph": [
+    // The name Google shows above the link, instead of the web address
+    {
+      "@type": "WebSite",
+      name: "Games of Gloss",
+      alternateName: ["GamesofGloss", "gamesofgloss.com"],
+      url: `${SITE}/`
+    },
+    {
+      "@type": "OnlineStore",
+      name: "Games of Gloss",
+      url: `${SITE}/`,
+      logo: `${SITE}/images/logo/icon-180.png`,
+      image: SITE + LOGO,
+      sameAs: ["https://www.instagram.com/games_of_gloss/"]
+    }
+  ]
 };
 
 // Ratings are left out on purpose: the ones saved on products are starting values, not from customers
